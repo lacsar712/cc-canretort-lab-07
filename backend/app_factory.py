@@ -115,6 +115,41 @@ async def api_snapshot(request: web.Request) -> web.Response:
     return json_response(batch_gate.snapshot(batch_no))
 
 
+async def api_incu_reconcile(request: web.Request) -> web.Response:
+    require_login(request)
+    from services import incu_svc
+
+    batch_no = request.rel_url.query.get("batch_no") or ""
+    return json_response(incu_svc.reconcile(batch_no))
+
+
+async def api_incu_shadow(request: web.Request) -> web.Response:
+    require_login(request)
+    from services import incu_svc
+
+    batch_no = request.rel_url.query.get("batch_no") or ""
+    return json_response(incu_svc.shadow_ledger(batch_no))
+
+
+async def api_insp_judgement(request: web.Request) -> web.Response:
+    require_login(request)
+    from services import insp_svc
+
+    batch_no = request.rel_url.query.get("batch_no") or ""
+    return json_response(insp_svc.judgement_view(batch_no))
+
+
+async def api_incu_archive(request: web.Request) -> web.Response:
+    u = require_write(request)
+    from services import incu_svc
+
+    body = await read_json(request)
+    batch_no = str(body.get("batch_no") or "")
+    if not batch_no:
+        return json_response({"error": "batch_no不能为空"}, 400)
+    return json_response(incu_svc.archive_legacy(batch_no, u["username"]))
+
+
 async def api_triage(request: web.Request) -> web.Response:
     require_login(request)
     return json_response(batch_gate.triage())
@@ -160,7 +195,7 @@ def api_create_factory(slug: str):
         try:
             item = svc.create_item(body, u["username"])
         except ValueError as e:
-            raise web.HTTPBadRequest(text=json.dumps({"error": str(e)}, ensure_ascii=False))
+            return json_response({"error": str(e)}, 400)
         return json_response({"item": item})
 
     return _h
@@ -178,7 +213,7 @@ def api_status_factory(slug: str):
         try:
             item = svc.update_status(item_id, str(body.get("status") or ""), u["username"])
         except ValueError as e:
-            raise web.HTTPBadRequest(text=json.dumps({"error": str(e)}, ensure_ascii=False))
+            return json_response({"error": str(e)}, 400)
         return json_response({"item": item})
 
     return _h
@@ -217,6 +252,10 @@ def create_app() -> web.Application:
     app.router.add_get("/api/gate/snapshot", api_snapshot)
     app.router.add_get("/api/gate/triage", api_triage)
     app.router.add_get("/api/gate/board", api_board)
+    app.router.add_get("/api/incu/reconcile", api_incu_reconcile)
+    app.router.add_get("/api/incu/shadow", api_incu_shadow)
+    app.router.add_get("/api/insp/judgement", api_insp_judgement)
+    app.router.add_post("/api/incu/archive", api_incu_archive)
     app.router.add_get("/static/{path:.*}", static_handler)
     for slug in API_MAP:
         app.router.add_get(f"/api/{slug}", api_list_factory(slug))

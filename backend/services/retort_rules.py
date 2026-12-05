@@ -85,7 +85,13 @@ def readiness_from_snapshot(snap: dict[str, Any]) -> dict[str, Any]:
         }
     )
 
-    incu_ok = _st(incu) == "已通过"
+    # 保温通过只认绑定「商检已过」判定档的正式集合轨票；影子/未过偷开票不算数
+    incu_ok = (
+        _st(incu) == "已通过"
+        and _st(incu, "rail") == "formal"
+        and str(incu.get("insp_fingerprint") or "") != ""
+        and _st(insp) == "已过"
+    )
     checks.append(
         {
             "code": "incu_pass",

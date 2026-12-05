@@ -63,6 +63,8 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     old = get_item(item_id)
     if not old:
         raise ValueError("记录不存在")
+    if str(old.get("status")) == "未过" and status == "已过":
+        raise ValueError("商检未过须走判定档复核，不得由保温开验请求直接刷绿（禁红改绿）")
     with connect() as conn:
         conn.execute(
             "UPDATE qc_inspection SET status=?, updated_at=? WHERE id=?",
@@ -74,6 +76,27 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     if not item:
         raise ValueError("记录不存在")
     return item
+
+
+def judgement_view(batch_no: str) -> dict[str, Any]:
+    """商检详情只读判定档：仅展示最近一条判定，带保温开验权与指纹。"""
+    from services import batch_gate
+
+    with connect() as conn:
+        allowed, st, reason = batch_gate.open_allowed(conn, batch_no)
+    insp = st["insp"] or {}
+    return {
+        "batch_no": batch_no,
+        "insp_no": insp.get("insp_no"),
+        "insp_status": st["status"],
+        "judgement": st["status"] or "无判定档",
+        "insp_green": bool(st["passed"]),
+        "insp_fingerprint": st["fingerprint"],
+        "open_incu_allowed": bool(allowed) and bool(st["passed"]),
+        "open_incu_blocked_reason": reason,
+        "readonly": True,
+        "readonly_fields": ["status"],
+    }
 
 
 def search_keyword(kw: str) -> list[dict[str, Any]]:

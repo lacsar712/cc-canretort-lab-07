@@ -11,6 +11,24 @@
   function bind() {
     CR.wireChrome();
     document.getElementById("btn-refresh").onclick = () => refresh().catch((e) => CR.flash(e, true));
+    document.getElementById("btn-judge").onclick = async () => {
+      try {
+        const batch = document.getElementById("judge-batch").value.trim();
+        if (!batch) throw new Error("先填装罐批号");
+        const view = await CR.get("/api/insp/judgement?batch_no=" + encodeURIComponent(batch));
+        const red = !view.insp_green;
+        document.getElementById("judge-out").innerHTML =
+          `<div class="readiness-card ${red ? "blocked" : ""}">` +
+          `<div class="status-pill">判定结论 ${view.judgement}</div>` +
+          `<p>商检号：${view.insp_no || "无"} · 指纹：${view.insp_fingerprint}</p>` +
+          `<p>${red ? '<span class="chip warn">商检红灯</span>' : '<span class="chip ok">商检绿灯</span>'}` +
+          ` 开验权：${view.open_incu_allowed ? "可开" : "禁开"}</p>` +
+          `<p class="muted">本档只读，字段 ${(view.readonly_fields || []).join("、")} 不可在此改；` +
+          `拒因：${view.open_incu_blocked_reason || "无"}</p></div>`;
+      } catch (ex) {
+        CR.flash(ex, true);
+      }
+    };
     document.getElementById("action-form").onsubmit = async (e) => {
       e.preventDefault();
       try {

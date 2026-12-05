@@ -21,11 +21,13 @@
     </section>
     <section class="card">
       <h2>本工序写入</h2>
+      <p class="muted">开验前须选保温承接轨；商检未绿禁开保温。legacy 旧轨已切流只读。</p>
       <form id="action-form" class="grid-form" data-write-only>
         <label>保温号<input name="incu_no" type="text" required /></label>
         <label>装罐批号<input name="batch_no" type="text" required /></label>
         <label>保温小时<input name="hours_48" type="number" required /></label>
         <label>状态<input name="status" type="text" required /></label>
+        <label>承接轨<select name="rail" required><option value="">请选择承接轨</option><option value="formal">formal 正式集合轨</option><option value="legacy" disabled>legacy 旧轨（只读，已切流）</option></select></label>
         <label>备注<input name="note" type="text" /></label>
         <button type="submit" data-write-only>提交写入</button>
       </form>
@@ -43,6 +45,15 @@
       </div>
       <pre id="cross-out" class="mono"></pre>
       <div id="readiness-box" class="muted" style="margin-top:10px"></div>
+    </section>
+    <section class="card">
+      <h2>保温对账屏（保温列表 + 商检详情同屏核）</h2>
+      <div class="row">
+        <label>装罐批号<input id="recon-batch" placeholder="例如 BATCH-景迈03" /></label>
+        <button type="button" id="btn-recon">对账</button>
+        <button type="button" id="btn-shadow" data-write-only>旧影只读归档</button>
+      </div>
+      <div id="recon-out" class="muted">未对账</div>
     </section>
     <section class="card">
       <h2>阻断队列（只读）</h2>
